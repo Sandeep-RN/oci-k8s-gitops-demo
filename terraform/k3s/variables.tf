@@ -114,6 +114,27 @@ variable "k3s_version" {
   description = "Pinned k3s release so a rebuild produces the same cluster (ADR 0001)."
   type        = string
   default     = "v1.36.5+k3s1"
+
+  # The value is placed in a URL and in a shell script run as root.
+  validation {
+    condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+\\+k3s[0-9]+$", var.k3s_version))
+    error_message = "k3s_version must look like v1.36.5+k3s1."
+  }
+}
+
+# Change this together with k3s_version. Get the value from the new tag:
+#   curl -fsSL https://raw.githubusercontent.com/k3s-io/k3s/v<x.y.z>%2Bk3s<n>/install.sh | sha256sum
+# Read the diff of install.sh against the old tag before accepting it. If only
+# the version changes, a rebuild either runs the same installer or stops.
+variable "k3s_installer_sha256" {
+  description = "sha256 of install.sh at the k3s_version release tag; cloud-init refuses to run anything else (#286)."
+  type        = string
+  default     = "46177d4c99440b4c0311b67233823a8e8a2fc09693f6c89af1a7161e152fbfad"
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.k3s_installer_sha256))
+    error_message = "k3s_installer_sha256 must be 64 lowercase hex characters."
+  }
 }
 
 variable "vcn_cidr" {

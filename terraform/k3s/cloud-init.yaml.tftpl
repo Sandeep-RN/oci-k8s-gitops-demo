@@ -54,9 +54,19 @@ write_files:
       # (ADR 0004). The API certificate already covers 127.0.0.1, which is what
       # kubectl uses through the SSH tunnel. Skipped if already installed, so a
       # re-run is harmless.
+      # The installer is install.sh from the pinned release tag, checked against
+      # a sha256 held in Terraform before anything runs it (#286). get.k3s.io
+      # serves whatever is current, so it cannot be checked. A mismatch stops
+      # the script here (set -e). The installer then checks the k3s binary
+      # against the release's own hash list.
       if ! command -v k3s >/dev/null 2>&1; then
-        curl -sfL https://get.k3s.io \
-          | INSTALL_K3S_VERSION='${k3s_version}' sh -s - server --write-kubeconfig-mode 600
+        installer="$(mktemp)"
+        trap 'rm -f "$installer"' EXIT
+        # Download to a file, never into a pipe: nothing runs before the check.
+        curl -fsSL --proto '=https' --retry 5 --retry-connrefused \
+          --connect-timeout 10 --max-time 120 -o "$installer" '${k3s_installer_url}'
+        echo "${k3s_installer_sha256}  $installer" | sha256sum -c -
+        INSTALL_K3S_VERSION='${k3s_version}' sh "$installer" server --write-kubeconfig-mode 600
       fi
 
       # Wait for the node to register so the log shows the outcome.

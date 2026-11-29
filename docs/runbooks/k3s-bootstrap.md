@@ -388,8 +388,28 @@ this does not prove a rebuild of the VM itself.
    ssh -i ~/.ssh/k3s-node -o LogLevel=ERROR ubuntu@$IP 'sudo /usr/local/bin/k3s-uninstall.sh'
    ```
 
-3. Reinstall with the same script the first boot used. It is safe to repeat
-   and pinned to `k3s_version`:
+3. Reinstall with the bootstrap script. It is safe to repeat and pinned to
+   `k3s_version`.
+
+   The node keeps the copy written at its first boot, and Terraform never
+   updates it. A node booted before #286 has a copy that pipes `get.k3s.io`
+   into a shell without a check. Replace it with the current one first (from
+   the repo root, with an OCI session):
+
+   ```bash
+   echo 'yamldecode(local.cloud_init).write_files[1].content' \
+     | terraform -chdir=terraform/k3s console | tr -d '\r' \
+     | sed '1{/^<<EOT$/d;};${/^EOT$/d;}' > bootstrap-node.sh
+   # All three must print ok.
+   head -1 bootstrap-node.sh | grep -q '^#!/usr/bin/env bash' && echo ok-shebang
+   bash -n bootstrap-node.sh && echo ok-syntax
+   grep -q 'sha256sum -c' bootstrap-node.sh && echo ok-check
+   ssh -i ~/.ssh/k3s-node -o LogLevel=ERROR ubuntu@$IP \
+     'sudo install -m 0755 /dev/stdin /usr/local/sbin/bootstrap-node.sh' < bootstrap-node.sh
+   rm bootstrap-node.sh
+   ```
+
+   Then run it:
 
    ```bash
    ssh -i ~/.ssh/k3s-node -o LogLevel=ERROR ubuntu@$IP 'sudo bash /usr/local/sbin/bootstrap-node.sh'

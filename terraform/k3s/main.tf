@@ -5,6 +5,14 @@ locals {
     project   = "oci-k8s-gitops-demo"
     lifecycle = "always-free"
   }
+
+  # A local, not inline in the instance, so tests and the rebuild runbook can
+  # read the rendered script. urlencode turns the "+" in the tag into %2B.
+  cloud_init = templatefile("${path.module}/cloud-init.yaml.tftpl", {
+    k3s_version          = var.k3s_version
+    k3s_installer_url    = "https://raw.githubusercontent.com/k3s-io/k3s/${urlencode(var.k3s_version)}/install.sh"
+    k3s_installer_sha256 = var.k3s_installer_sha256
+  })
 }
 
 data "oci_identity_availability_domains" "ads" {
@@ -53,9 +61,7 @@ resource "oci_core_instance" "node" {
     ssh_authorized_keys = var.ssh_public_key
     # No secrets here: the k3s token and kubeconfig are created on the node and
     # stay there (ADR 0010).
-    user_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
-      k3s_version = var.k3s_version
-    }))
+    user_data = base64encode(local.cloud_init)
   }
 
   # Block the instance metadata v1 endpoint (SSRF hardening).
