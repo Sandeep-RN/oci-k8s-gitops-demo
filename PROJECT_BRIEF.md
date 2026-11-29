@@ -7,6 +7,8 @@ answer. **Last full verification: 2026-11-23**
 **Partly re-verified: 2026-11-26**
 ([#263](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/263)).
 
+- **Checked on 2026-11-29, these only:** the results posted on #196, that #58
+  is still open, and that the `/status` charts show no short-window note.
 - **Checked again on 2026-11-26:** the counts of pull requests, ADRs, runbooks
   and evidence write-ups; the state of the open items; the "Results" numbers
   against their evidence files and issue comments (for the spend cap, the #113
@@ -30,10 +32,10 @@ For a person, or for an AI assistant working in another project:
 3. **Do not claim what the "Not done" section lists.** Saying the limits out
    loud is part of how this project is presented.
 4. **Prefer the ready-made text** in "Ready to use" to writing new claims.
-5. **Check the dates above.** Two items are still open on 2026-11-26: the
-   3-minute video (#58) and the live check of ADR 0025 (#196). "What changes
-   next" at the end says which lines to update when they close. If this file
-   is more than a month old, read the [README](README.md) first.
+5. **Check the dates above.** One item that this file waits for is open on
+   2026-11-29: the 3-minute video (#58). "What changes next" at the end says
+   which lines to update when it closes. If this file is more than a month
+   old, read the [README](README.md) first.
 6. **Ask the owner** for anything that is missing. Do not fill a gap by guessing.
 
 ## Summary
@@ -147,14 +149,15 @@ How to quote these honestly:
   `.github/workflows/ci.yml`, read 2026-11-26). The arm64 image the node runs
   is not scanned itself. Say "a scan gate before the push", never "the arm64
   image is scanned" or "the multi-arch image is scanned".
-- **ADR 0025** (a second application inside a hard cap) is **designed, not
-  verified**, until [#196](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196)
-  closes. Say "designed a hard cap for a second application", never "proved
-  the cap protects the first". The four single checks posted in #196 on
-  2026-11-22 may be quoted one at a time, as they are written there: the
-  negative priority was accepted; every pod is QoS `Burstable`; the quota
-  refused an over-cap pod on a server-side dry run; each pod's peak memory
-  stayed within its budget line. Never combine them into "ADR 0025 verified".
+- **ADR 0025** (a second application inside a hard cap) may be called
+  **verified for what [#196](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196) checked**:
+  the negative priority was accepted; every pod is QoS `Burstable`; the quota
+  refused an over-cap pod on a server-side dry run (2026-11-22); and over 7
+  days (to 2026-11-29) each pod's peak memory stayed within its budget line
+  and the link shortener's SLO was unaffected: no burn-rate or probe alert, no
+  redirect 5xx ([results](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196#issuecomment-7259413198)). Never say it was load-tested or proven under
+  node memory pressure: neither was tried, and nearly all traffic in those 7
+  days was the in-cluster probe.
 - The **six k3s platform alerts** (certificate, Traefik 5xx, node disk) have
   **not fired** on the real cluster; they are tested with `promtool` only.
   Say "alerts with runbooks", never that they caught a problem.
@@ -180,8 +183,7 @@ How to quote these honestly:
 - The percentages on the live pages (100% when read on 2026-11-26) are **not**
   a measured uptime figure and **not** evidence of user traffic: the traffic is
   about 0.03 requests a second, mostly the in-cluster probe (ADR 0027).
-- Prometheus keeps 8 days. On 2026-11-26 the 7-day charts still said they had
-  5.9 of 7 days of data. The screenshots show the last 24 hours, taken when
+- Prometheus keeps 8 days. The screenshots show the last 24 hours, taken when
   Prometheus held about 4 days, so their "7 days" SLO panels had less than 7.
 - "Live" means a cached snapshot: about 30 seconds old for the strip and about
   5 minutes for the charts.
@@ -251,7 +253,7 @@ platform as a whole.
 | A quota policy as the cap, a budget as the alarm | A budget cannot stop spend | [0021](docs/adr/0021-pay-as-you-go-with-guardrails.md) |
 | No load balancer on k3s | Real client IPs and no cost; the price is no redundancy at the edge | [0022](docs/adr/0022-moving-the-demo-from-oke-to-k3s.md) |
 | One node on the free tier | $0 a month; high availability is given up, and said so | [0001](docs/adr/0001-single-node-k3s-on-always-free-a1.md) |
-| A second application on the same node, inside a hard cap: its own namespace, a quota of 1 GiB of memory and 1 CPU for everything in it, and a lower priority than the link shortener | The free tier gives one node, so the second app must not be able to starve the first. **Designed, not yet verified:** the live check is [#196](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196), still open | [0025](docs/adr/0025-second-application-on-the-node-inside-a-hard-cap.md) |
+| A second application on the same node, inside a hard cap: its own namespace, a quota of 1 GiB of memory and 1 CPU for everything in it, and a lower priority than the link shortener | The free tier gives one node, so the second app must not be able to starve the first. Checked on the live node over 7 days to 2026-11-29, not under load or memory pressure ([#196](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196#issuecomment-7259413198)) | [0025](docs/adr/0025-second-application-on-the-node-inside-a-hard-cap.md) |
 | Live data on the public site comes from fixed queries and a cached snapshot, not from public admin tools | Visitors see how the platform behaves; Prometheus has no authentication, and a public Grafana or ArgoCD is a large attack surface | [0026](docs/adr/0026-live-status-endpoint-allowlisted-queries-cached-snapshot.md) |
 | History charts drawn on the server as SVG, with no client JavaScript | No script to allow or review in the browser and no charting library | [0027](docs/adr/0027-history-charts-server-rendered-svg-from-a-cached-range-snapshot.md) |
 
@@ -292,10 +294,8 @@ Do not claim any of these.
 - **A measured uptime figure.** The recovery time was measured once (20 min
   36 s, from a backup taken minutes earlier); it is not a guarantee.
 - **Database replication.** One replica; up to 24 hours of data can be lost.
-- **A verified cap for the second application.** ADR 0025 is designed and
-  deployed; its live check
-  ([#196](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196)) is
-  still open.
+- **A test of the second application's cap under load or node memory
+  pressure.** [#196](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196) checked it under normal traffic only.
 - **A real firing of the k3s platform alerts.** Unit-tested only
   ([#140](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/140)).
 - **A human security review, an audit or a penetration test.** The only
@@ -360,7 +360,7 @@ Pick three to five. Do not merge two bullets into one bigger claim.
 title: "Kubernetes GitOps Platform on OCI Free Tier"
 description: "A production-shaped service on one free VM: ArgoCD GitOps delivery in about 7 minutes from merge to live, a 7-day SLO with burn-rate alerts proven by a planned outage, tested backups, and a live move between clusters with 25 seconds without a DNS record."
 tags: ["Kubernetes", "ArgoCD", "GitOps", "Terraform", "Prometheus", "SLI/SLO", "GitHub Actions", "OCI"]
-status: "in progress"   # done except the 3-minute video (#58); set "done" when #58 closes (#196 belongs to the second app and does not block this card)
+status: "in progress"   # done except the 3-minute video (#58); set "done" when #58 closes
 date: "2026-11"
 github: "https://github.com/Sandeep-RN/oci-k8s-gitops-demo"
 ```
@@ -434,13 +434,11 @@ For pages that cannot render Mermaid.
 
 Update this file, then everything written from it, when these close.
 #13 (Cost Analysis, closed 2026-11-16) and #57 (rebuild proof, closed
-2026-11-20) are done and already reflected above. On 2026-11-26 neither #58 nor
-#196 had closed.
+2026-11-20) are done and already reflected above. #196 closed on 2026-11-29 and is
+reflected above. #58 was open on that date.
 
 | When | Change |
 |---|---|
 | The 3-minute video is recorded and [#58](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/58) closes | Add the video to "Links" and to the README's "Evidence"; set the portfolio card to `status: "done"` (#196 does not block the card: it is the second application's check) |
-| [#196](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196) closes (ADR 0025 on the live node, including 7 days of the link shortener's SLO unaffected) | "Decisions": change ADR 0025 from "designed, not yet verified" to what #196 measured; drop its quoting rule or replace it with the measured result |
 | Optional: the final credit balance can be read in OCI Billing | "Facts", Cost: add it. Until then do not claim it |
 | [#219](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/219) closes (November invoice and budget, dated 2026-12-02 to 12-05) | "Facts", Cost: add what it recorded. Until then claim nothing about cost after 2026-11-23 |
-| The 7-day charts on `/status` hold a full 7 days (check the page) | "Public pages and live data": drop the "5.9 of 7 days" sentence |
