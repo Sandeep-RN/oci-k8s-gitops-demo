@@ -151,7 +151,10 @@ off, server-side apply); `link-shortener` uses the `demo` project and
 the REJECT rules that Oracle's Ubuntu image ships in iptables (they block
 80/443 and break pod networking), so the OCI security list is the only inbound
 gate. It makes SSH key-only with no root login (ADR 0010), then installs the
-pinned k3s version with Traefik and ServiceLB enabled. No secret is in the
+pinned k3s version with Traefik and ServiceLB enabled, using the installer from
+that release tag after checking its sha256 (a node booted earlier keeps its
+older script until it is replaced:
+[rebuild steps](runbooks/k3s-bootstrap.md)). No secret is in the
 instance metadata: the k3s token and kubeconfig are made on the node and stay
 there. The legacy metadata endpoint (IMDS v1) is disabled.
 
