@@ -51,7 +51,7 @@ sequenceDiagram
 
     Dev->>App: merge PR to main
     App->>App: ruff + pytest
-    App->>App: build amd64, Trivy scan (fail on fixed HIGH/CRITICAL)
+    App->>App: build amd64 and arm64, Trivy scan both (fail on fixed HIGH/CRITICAL)
     App->>GHCR: push amd64+arm64 image :GIT_SHA
     App->>Git: open PR "Bump backend image", auto-merge on
     Git->>Git: validate (kustomize render + kubeconform)
@@ -383,8 +383,8 @@ Scripts in this repo:
 | Area | Control |
 |---|---|
 | Secrets in Git | gitleaks with OCI rules and a public-IPv4 rule, as a pre-commit hook and as a full-history CI job in every repo. tfvars, state, backend.hcl and kubeconfig are git-ignored. Outputs holding OCIDs or IPs are marked sensitive. Only SealedSecrets may be committed, and CI rejects plain `Secret` manifests. Even the node's public IP is sealed |
-| Change control | Every repo needs a PR and linear history on `main`; required checks `test` (app) and `validate` (gitops); this repo runs `checks` (Terraform fmt/validate/test, shellcheck) on every PR, not yet as a required check |
-| Supply chain | Actions pinned by SHA; Dependabot proposes updates for Actions, Terraform providers, pre-commit hooks, Python packages and the base image (not for charts or gitops image versions); checksum-verified tool downloads; Trivy gate before push; pinned versions of charts, ArgoCD, Sealed Secrets and k3s |
+| Change control | Every repo needs a PR and linear history on `main`; required checks `checks-ok` (this repo: Terraform fmt/validate/test, shellcheck), `test` (app and oncall-assistant) and `validate` (gitops), each with `gitleaks` |
+| Supply chain | Actions pinned by SHA; Dependabot proposes updates for Actions, Terraform providers, pre-commit hooks, Python packages and the base image (not for charts or gitops image versions); checksum-verified tool downloads; Trivy gate on both image platforms before push; pinned versions of charts, ArgoCD, Sealed Secrets and k3s |
 | Runtime | Non-root UID 10001, read-only root filesystem, all capabilities dropped, seccomp `RuntimeDefault`, no service-account token mounted |
 | Database | The backend uses its own non-superuser role that owns only its table; the superuser is kept for the server, backups and the role-setup Job (ADR 0018) |
 | Network | The k3s node has a public IP in a public subnet. Its security list allows 22 from one CIDR, 80/443 and path-MTU ICMP; nothing else. The API is reached by SSH tunnel only. The host firewall is open, so the security list is the single gate (ADR 0012) |

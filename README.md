@@ -54,7 +54,7 @@ The full picture, with the reasons, is in
 |---|---|
 | Infrastructure | Terraform: network, one A1 VM, a backup bucket with write-only access, a tenancy quota policy and a budget |
 | Cluster | k3s on Ubuntu 24.04 (arm64), ArgoCD app of apps, Sealed Secrets |
-| Delivery | GitHub Actions: test, Trivy scan of an amd64 build, then build and push for amd64 and arm64 (the arm64 image itself is not scanned). Then a tag-bump pull request merges itself and ArgoCD applies it |
+| Delivery | GitHub Actions: test, build amd64 and arm64, Trivy scan of both, then push and check that the pushed layers are the scanned ones. Then a tag-bump pull request merges itself and ArgoCD applies it |
 | Edge | Traefik, cert-manager (Let's Encrypt, DNS-01), external-dns, HSTS, a rate limit per client, token-gated link creation |
 | App | FastAPI link shortener, 2 replicas, PostgreSQL with nightly dumps to Object Storage |
 | Observability | Prometheus, Alertmanager, Grafana; a 7-day SLO with burn-rate alerts to Discord; probes from inside and outside the cluster; alerts for certificate expiry, Traefik 5xx and node disk, each with a runbook (unit-tested, none has fired yet) |
