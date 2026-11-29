@@ -7,6 +7,8 @@ answer. **Last full verification: 2026-11-23**
 **Partly re-verified: 2026-11-26**
 ([#263](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/263)).
 
+- **Updated 2026-11-30, this only:** the image scan rule, from [#277](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/277) and
+  its run on the app repo's `main`.
 - **Checked on 2026-11-29, these only:** the results posted on #196, that #58
   is still open, and that the `/status` charts show no short-window note.
 - **Checked again on 2026-11-26:** the counts of pull requests, ADRs, runbooks
@@ -144,11 +146,11 @@ How to quote these honestly:
   the outage began", never "detected the outage in real time".
 - "Paged" means a message in a Discord channel. There is no pager and no
   on-call rota.
-- **The image scan gate** (Trivy) scans an **amd64** build before anything is
-  pushed; CI then builds and pushes amd64 and arm64 (the app repo's
-  `.github/workflows/ci.yml`, read 2026-11-26). The arm64 image the node runs
-  is not scanned itself. Say "a scan gate before the push", never "the arm64
-  image is scanned" or "the multi-arch image is scanned".
+- **The image scan gate** (Trivy) scans the **amd64 and arm64** builds before
+  anything is pushed, and CI then fails unless the pushed layers are the scanned
+  ones (since 2026-11-29, [#277](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/277)). Say "both platforms are scanned before the
+  push". The images are not signed and carry no SBOM. The blocked CVE under
+  "Results" is from 2026-11-08, when only amd64 was scanned.
 - **ADR 0025** (a second application inside a hard cap) may be called
   **verified for what [#196](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/196) checked**:
   the negative priority was accepted; every pod is QoS `Burstable`; the quota
@@ -284,8 +286,8 @@ Do not claim any of these.
 - **A rebuild of the VM itself.** The cluster was rebuilt on the same VM
   ([#57](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/57)); a
   replaced VM would take the Terraform and cloud-init path, which is untested.
-- **Load or performance testing.** None. The tests ran at under one request a
-  second.
+- **Load or performance testing.** None. The drain, rollout and alert tests on
+  OKE ran at under one request a second.
 - **Autoscaling, NetworkPolicies, a log stack, a dead man's switch** for the
   monitoring stack.
 - **Terraform plan or apply in CI.** CI runs only offline checks (`fmt`,

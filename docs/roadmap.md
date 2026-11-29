@@ -1,6 +1,6 @@
 # Known limits and what comes next
 
-As of 2026-11-14 (the OKE rows updated 2026-11-16, the rebuild rows 2026-11-21, the open work 2026-11-23). This page lists what is still open, what the project does
+As of 2026-11-14 (the OKE rows updated 2026-11-16, the rebuild rows 2026-11-21, the open work 2026-11-23, next steps 7 to 13 on 2026-11-30). This page lists what is still open, what the project does
 not do, what I would do next, and what would change for a real production
 system. It is the other half of the [README](../README.md).
 
@@ -65,19 +65,24 @@ the others are not started.
    Prometheus, the probe and the database paths. Block the cloud metadata
    address for every pod except the backup job. k3s ships a NetworkPolicy
    controller and nothing disables it on this node, but enforcement has not
-   been tested ([evidence](evidence/k3s-live-checks-2026-11-21.md)).
+   been tested ([evidence](evidence/k3s-live-checks-2026-11-21.md)). [#283](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/283).
 8. Pod Security labels on the namespaces. The workloads already run as
-   non-root, read-only, with all capabilities dropped.
+   non-root, read-only, with all capabilities dropped. [#281](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/281).
 9. A dead man's switch: send the `Watchdog` alert to a heartbeat service.
-10. A `preStop` sleep and a shutdown test for the backend. A terminating pod
-    can still get a request for a moment; one 502 was seen on 2026-11-02.
+   [#284](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/284).
+10. Done 2026-11-29 ([#279](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/279)): a 5 s `preStop` sleep, a 15 s shutdown
+    timeout and shutdown tests for the backend. One rollout with the change
+    answered 1,646 of 1,646 requests; an earlier one without the sleep failed 7
+    of 2,039. One run at a low rate, with short requests.
 11. Done 2026-11-23 ([#140](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/140)):
     alerts for certificate expiry and for a full disk on the `local-path`
     volumes. The volumes report the node's filesystem, not their own size, so
     the disk alert is a node-filesystem alert.
-12. Scan the pushed multi-arch image, sign it, and attach an SBOM.
+12. Partly done 2026-11-29 ([#277](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/277)): both platforms are scanned before the
+    push, and CI checks that the pushed layers are the scanned ones. Not done:
+    signing the image and attaching an SBOM.
 13. A GitHub App instead of a personal access token for the tag-bump pull
-    request.
+    request. [#278](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/278).
 14. A load test, to find what breaks first on 2 OCPU.
 
 ## What would change at scale
