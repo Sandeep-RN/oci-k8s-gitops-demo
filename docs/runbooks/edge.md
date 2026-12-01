@@ -18,12 +18,11 @@ gitops repo's `argocd/clusters/k3s/apps/traefik-config.yaml`). Run each once
 on k3s, check the output matches what this page says, and remove it from this
 list:
 
-- `$K -n external-dns logs deploy/external-dns --tail=50` (step A) and `--tail=20` (token rotation)
+- `$K -n external-dns logs deploy/external-dns --tail=50` (step A)
 - `$K -n kube-system get pods -o wide` and `$K -n kube-system logs <traefik-pod> --tail=50` (step B)
 - `$K -n kube-system get pods -l helmcharts.helm.cattle.io/chart=traefik` (step B)
 - `$K -n cert-manager logs deploy/cert-manager --tail=100` (certificate)
-- `KUBECONFIG=$HOME/.kube/k3s.kubeconfig cmctl renew demo-sandeeprn-in-tls -n link-shortener` (certificate, token rotation)
-- `$K -n external-dns delete pod -l app.kubernetes.io/name=external-dns` (token rotation)
+- `KUBECONFIG=$HOME/.kube/k3s.kubeconfig cmctl renew demo-sandeeprn-in-tls -n link-shortener` (certificate)
 - the three layer checks in step 5 of "Add a link-creation token" (ArgoCD revision, Secret keys, files in each backend pod)
 
 ## Facts
@@ -262,12 +261,30 @@ Not yet run on k3s: as above, the alerts have not fired on the real cluster.
 
 ## Rotate a Cloudflare token
 
-Do one component at a time, so a mistake affects one.
+> Followed live on k3s on 2026-12-01 (#298), both tokens in one pull request
+> because both had already expired.
+
+**Expiry:** both tokens (cert-manager and external-dns) were created on
+2026-12-01 with a 90-day lifetime, so they expire about **2027-03-01**. Rotate
+by **2027-02-22**. Nothing in the cluster warns before a token expires. After
+each rotation, update these dates and set a new reminder.
+
+An expired or revoked token looks like this:
+
+- external-dns exits at start with `403 Forbidden`, code `9109`, "Invalid
+  access token", and goes into `CrashLoopBackOff` (`KubePodNotReady`,
+  `KubeDeploymentReplicasMismatch`). Existing records stay; changes are no
+  longer published.
+- cert-manager may show nothing until it next needs the token, for a renewal.
+  Check its token too (step 5).
+
+While the old tokens still work, do one component at a time, so a mistake
+affects one.
 
 1. In Cloudflare (My Profile, API Tokens), create a **new** token with
    Zone:DNS:Edit and Zone:Zone:Read, limited to the `sandeeprn.in` zone. Name
-   it for the component and date. Save the value in the password manager. Leave
-   the old token active for now.
+   it for the component and date. Note the expiry date if you set one. Save the
+   value in the password manager. Leave the old token active for now.
 2. In a gitops repo worktree on a new branch, seal it (hidden prompt, nothing
    in shell history). The script writes to `platform/`, which both clusters
    read, and seals with `argocd/clusters/k3s/sealed-secrets-cert.pem` (one
@@ -285,8 +302,18 @@ Do one component at a time, so a mistake affects one.
    The Deployment starts a new pod with the new token. cert-manager reads
    its Secret on each challenge and needs no restart.
 5. Prove the new token works:
-   - cert-manager: `KUBECONFIG=$HOME/.kube/k3s.kubeconfig cmctl renew demo-sandeeprn-in-tls -n link-shortener`, then
-     watch the `Certificate` become `READY=True`.
+   - cert-manager: send the token stored in the cluster to Cloudflare. It is
+     piped straight into the request and never printed:
+     ```bash
+     $K -n cert-manager get secret cloudflare-api-token -o jsonpath='{.data.api-token}' |
+       base64 -d | sed 's/^/Authorization: Bearer /' |
+       curl -sS -H @- "https://api.cloudflare.com/client/v4/zones?name=sandeeprn.in" |
+       grep -oE '"success":(true|false)|"name":"sandeeprn.in"|"#dns_records:(read|edit)"|"code":[0-9]+'
+     ```
+     Pass: `"success":true`, `"name":"sandeeprn.in"` and
+     `"#dns_records:edit"`. A forced renewal is not used as the proof: Let's
+     Encrypt can reuse a recent domain validation, so a renewal can succeed
+     without touching the token.
    - external-dns: `$K -n external-dns logs deploy/external-dns --tail=20` shows
      no Cloudflare errors after the restart (it re-checks every minute).
 6. Only now **delete the old token** in Cloudflare. If something broke, the old
