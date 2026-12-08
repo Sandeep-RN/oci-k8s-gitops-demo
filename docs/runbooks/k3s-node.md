@@ -23,9 +23,37 @@ minutes after a merge), not hand edits.
 
 Alert: `NodeRootDiskLow`, warning under 20% free for 30 minutes, critical under
 12% free for 10 minutes (the critical one hides the warning). Both go to
-Discord. The thresholds are a judgement, not a measurement: the kubelet's real
-eviction threshold on this k3s could not be read (see "Not yet run" below). On a
-50 GB disk, 20% is about 10 GB and 12% is about 6 GB.
+Discord. The kubelet's real thresholds were read from the node on 2026-12-09
+(table below). On a 50 GB disk, 20% is about 10 GB, 15% about 7.5 GB, 12% about
+6 GB and 5% about 2.5 GB.
+
+| Free space on `/` | What happens | Where the number comes from |
+|---|---|---|
+| 20% | `NodeRootDiskLow` warning, after 30 minutes | gitops `monitoring/k3s/platform-rules.yaml` |
+| about 15% | The kubelet starts deleting unused images (image GC at 85% used) | Upstream default: k3s's kubelet file does not set it. Not read from the running kubelet |
+| 12% | `NodeRootDiskLow` critical, after 10 minutes | gitops `monitoring/k3s/platform-rules.yaml` |
+| 5% | Hard eviction of pods (`nodefs.available` and `imagefs.available`) | Read from `00-k3s-defaults.conf` |
+| back to about 15% | Once eviction starts, it reclaims at least 10% more (`evictionMinimumReclaim`) | Read from `00-k3s-defaults.conf` |
+
+Both alert levels are above the eviction point (12% against 5%), so they fire
+while there is still room to act. Other values read from the same file:
+`evictionPressureTransitionPeriod` 5 minutes (the node keeps its `DiskPressure`
+condition for 5 minutes after the disk recovers) and `imageMinimumGCAge` 2
+minutes (an image younger than that is never deleted by GC).
+
+How it was read, and what it does not show:
+
+- The file is `/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/00-k3s-defaults.conf`
+  on the node. There is no `/etc/rancher/k3s/config.yaml`, and the k3s server
+  command line has no kubelet arguments (only lines matching `evict`, `gc`,
+  `reserved` and `kubelet-arg` were looked at), so nothing overrides the file.
+- Cross-check from the Node object: the allocatable ephemeral storage is
+  exactly 5.0% below the capacity, which is how the kubelet subtracts the hard
+  eviction threshold.
+- No `memory.available` hard threshold is set, and the node's allocatable
+  memory equals its capacity (derived from the Node object, not read from a
+  file). Memory pressure is therefore handled by the pods' memory limits and
+  the kernel's out-of-memory killer, not by kubelet eviction at a threshold.
 
 What it means. Nothing has failed yet. If the disk keeps filling, the kubelet
 first deletes unused images and then evicts pods, and a database that cannot
@@ -68,7 +96,6 @@ separate block volume for the data, and a bigger or second node.
 
 Not yet run on k3s: the alert has not fired on the real cluster, and the node
 commands above have not been run on this node (the `du` paths follow k3s's
-defaults). The kubelet's eviction thresholds could not be read from outside
-(`configz` is not served), so check them on the node
-(`sudo cat /etc/rancher/k3s/config.yaml`, and `ps aux | grep kubelet`) and write
-the real numbers here.
+defaults). The image GC start (about 15% free) is the upstream default, not
+read from the running kubelet: `configz` is not served here, so the running
+values can only be read from the config file above.
