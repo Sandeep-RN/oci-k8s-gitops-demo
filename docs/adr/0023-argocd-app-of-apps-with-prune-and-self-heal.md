@@ -3,6 +3,8 @@
 Status: Accepted. Decided when the project was planned (2026-10-21) and built
 in gitops PR #5 (2026-10-23); recorded later, on 2026-11-13. Earlier ADRs
 (0006, 0009, 0014, 0015, 0018) already assume it.
+Corrected 2026-12-09: the rebuild order in Consequences now puts the sealing
+key before ArgoCD, as the runbooks do; the decision is unchanged (#314).
 
 ## Context
 - The Kubernetes API is not public (ADR 0010), and CI never touches a cluster
@@ -54,9 +56,10 @@ Why ArgoCD over Flux, for this project:
   node has had room for it.
 
 ## Consequences
-- A rebuild is short and repeatable: install ArgoCD, restore the sealing key,
-  apply the root. On k3s that took 3.5 minutes from `root.yaml` to all apps
-  Healthy.
+- A rebuild is short and repeatable: restore the sealing key, install ArgoCD,
+  apply the root (the key must be in before `root.yaml`; step 2 of
+  `docs/runbooks/k3s-bootstrap.md`). On k3s that took 3.5 minutes from
+  `root.yaml` to all apps Healthy.
 - **A merge to `main` deploys at once.** There is no staging environment; the
   checks in the gitops repo (`validate`) are the gate.
 - **Removing a file is a delete.** Deleting or renaming an Application file
