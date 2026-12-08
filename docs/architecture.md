@@ -125,8 +125,12 @@ off, server-side apply); `link-shortener` uses the `demo` project and
   the repo would decrypt. After that, ArgoCD upgrades itself from Git and every
   change is a PR.
 - **The `demo` AppProject** limits workloads to this repo and the
-  `link-shortener` namespace. Platform apps that need cluster-scoped objects
-  or `kube-system` use the `default` project.
+  `link-shortener` namespace. The eight platform apps (cert-manager,
+  external-dns, monitoring, Sealed Secrets and the others) use the `platform`
+  AppProject, with exact lists of repositories, namespaces and kinds that CI
+  checks ([ADR 0028](adr/0028-platform-applications-in-their-own-argo-cd-project.md)).
+  It is a fence against mistakes, not a security boundary. Only `root-k3s` and
+  `argocd` stay in `default`.
 - **Overlays carry only real environment differences.** On k3s: the Postgres
   volume on `local-path` (5Gi), `BACKUP_CLUSTER=k3s`, the per-client rate
   limit, and the landing page's example link. (The retired OKE overlay had `oci-bv`

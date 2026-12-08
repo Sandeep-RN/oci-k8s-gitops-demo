@@ -72,9 +72,10 @@ Why ArgoCD over Flux, for this project:
   node. They had no requests or limits, because `argocd/install` was shared
   with OKE. Added on 2026-11-21 (gitops PR #75), sized from measured peaks:
   see [the live checks](../evidence/k3s-live-checks-2026-11-21.md).
-- Only the workload app is fenced by an AppProject. The platform apps
-  (cert-manager, external-dns, monitoring, Sealed Secrets and the others)
-  still use the unrestricted `default` project.
+- *Amended 2026-12-08 (ADR 0028):* the eight platform apps run in the
+  AppProject `platform`, and only the root and ArgoCD's own Application use
+  the unrestricted `default` project. Originally only the workload app was
+  fenced.
 
 ## At scale
 ApplicationSets to generate the per-cluster apps instead of copying them;

@@ -1,6 +1,6 @@
 # Known limits and what comes next
 
-As of 2026-11-14 (the OKE rows updated 2026-11-16, the rebuild rows 2026-11-21, the open work 2026-11-23, next steps 7 to 13 on 2026-11-30). This page lists what is still open, what the project does
+As of 2026-11-14 (the OKE rows updated 2026-11-16, the rebuild rows 2026-11-21, the open work 2026-11-23, next steps 7 to 13 on 2026-11-30, step 15 on 2026-12-08). This page lists what is still open, what the project does
 not do, what I would do next, and what would change for a real production
 system. It is the other half of the [README](../README.md).
 
@@ -28,6 +28,7 @@ These are accepted, each for a reason that is written down.
 | Backups use the node's identity, so any pod on the node could add objects to the backup bucket | The identity is write-only: it cannot read, overwrite or delete a backup | [0017](adr/0017-backup-auth-instance-principals-write-only.md) |
 | No logs are kept beyond the pods' own | A log stack was cut for memory and time | [0011](adr/0011-workflow-and-scope.md) |
 | No autoscaling and no load test | Both were first in the cut order | [0011](adr/0011-workflow-and-scope.md) |
+| The `platform` Argo CD project is a fence against mistakes, not a security boundary: it must allow cluster RBAC, so a hostile commit to `main` could still grant itself anything. Whether to require an approval on `main` is open (decided with #278) | Review of the gitops repo is the boundary; CI pins the project lists and checks every rendered object against them | [0028](adr/0028-platform-applications-in-their-own-argo-cd-project.md) |
 
 ## Next steps
 
@@ -84,6 +85,11 @@ the others are not started.
 13. A GitHub App instead of a personal access token for the tag-bump pull
     request. [#278](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/278).
 14. A load test, to find what breaks first on 2 OCPU.
+15. Done 2026-12-08 ([#282](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/282)): the eight platform apps moved out of
+    the `default` Argo CD project into `platform`, one PR each, each checked live
+    (same objects, 0 restarts). Not proven: hooks of the apps other than
+    cert-manager, and a fresh bootstrap. Left open: a required approval on `main`
+    and an identity-based bump check, decided with [#278](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/278) ([ADR 0028](adr/0028-platform-applications-in-their-own-argo-cd-project.md)).
 
 ## What would change at scale
 
