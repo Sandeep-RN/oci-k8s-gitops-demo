@@ -65,8 +65,11 @@ the others are not started.
 7. NetworkPolicies: default deny in the app's namespace, then allow Traefik,
    Prometheus, the probe and the database paths. Block the cloud metadata
    address for every pod except the backup job. k3s ships a NetworkPolicy
-   controller and nothing disables it on this node, but enforcement has not
-   been tested ([evidence](evidence/k3s-live-checks-2026-11-21.md)). [#283](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/283).
+   controller and nothing disables it on this node, but enforcement was
+   tested and passed on 2026-11-30 (gitops #128; the test was removed in gitops
+   #129 and #130; result recorded on #283). The policies themselves are still to
+   be built; none is applied to a live namespace
+   ([evidence](evidence/k3s-live-checks-2026-11-21.md)). [#283](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/283).
 8. Pod Security labels on the namespaces. The workloads already run as
    non-root, read-only, with all capabilities dropped. [#281](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/281).
 9. A dead man's switch: send the `Watchdog` alert to a heartbeat service.

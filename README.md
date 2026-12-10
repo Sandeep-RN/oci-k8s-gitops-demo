@@ -2,12 +2,12 @@
 
 A small service, run the way a production one should be: built, deployed,
 observed and recovered through Git, on one free Oracle Cloud VM. This repo
-holds the infrastructure (Terraform), the decisions (27 ADRs), the runbooks,
+holds the infrastructure (Terraform), the decisions (28 ADRs), the runbooks,
 the test evidence and the issue tracker. Two sibling repos hold the
 application and the Kubernetes manifests, and a third holds a second
 application, the on-call assistant.
 
-> **Status (2026-11-27):** live at
+> **Status (2026-12-10):** live at
 > **[demo.sandeeprn.in](https://demo.sandeeprn.in/)** on a single-node k3s
 > cluster (one Always Free Ampere A1 VM). The landing page has a working short
 > link and live platform data, [Platform metrics](https://demo.sandeeprn.in/status)
@@ -15,6 +15,18 @@ application, the on-call assistant.
 > assistant, runs on the same node at
 > **[ask.sandeeprn.in](https://ask.sandeeprn.in/)**
 > ([below](#a-second-app-the-on-call-assistant)).
+>
+> Since 2026-11-27: the platform components run in their own `platform` Argo CD
+> project ([ADR 0028](docs/adr/0028-platform-applications-in-their-own-argo-cd-project.md),
+> issue [#282](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/282),
+> closed 2026-12-08). NetworkPolicy enforcement was proven on this k3s node on
+> 2026-11-30 ([#283](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/283));
+> the policies themselves are not applied yet. The kubelet eviction thresholds
+> ([#222](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/222)) and a
+> test with Postgres stopped
+> ([#223](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/223)) were
+> closed on 2026-12-08. The assistant's 100-question retrieval evaluation
+> finished on 2026-12-09 (numbers in the table below).
 >
 > Before that, the same service ran on a two-node OKE cluster (Oracle's managed
 > Kubernetes), paid from trial credit. The multi-node tests below were done
@@ -211,7 +223,7 @@ assistant.
 terraform/       OCI infrastructure, one root per lifecycle: k3s/, shared/, guardrails/
 scripts/         state bootstrap, k3s tunnel and verify, public URL verify, A1 capacity retry (history)
 docs/architecture.md   How it is built and why
-docs/adr/        Architecture decision records (0001 to 0027), with an index
+docs/adr/        Architecture decision records (0001 to 0028), with an index
 docs/runbooks/   Access, k3s bootstrap, the edge, backups and restore, Sealed Secrets keys, the SLO alert, cost guardrails, the k3s node
 docs/evidence/   Write-ups of tests run on the clusters
 docs/roadmap.md  Known limits, next steps, what changes at scale
@@ -236,6 +248,9 @@ to 2026-11-22 (and 0.00 so far on 2026-11-23); the last charges were on 2026-11-
 ([#13](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/13)). The trial credit was due to end about
 2026-11-19. The Console's subscription panel returns an error, so I cannot show
 the final credit balance; this page claims no more than the daily figures.
+As of 2026-12-08 the Console showed no invoice and no card payment for
+2026-09-08 to 2026-12-08, and SGD 0.00 on every day from 2026-12-01 to
+2026-12-08 ([#219](https://github.com/Sandeep-RN/oci-k8s-gitops-demo/issues/219)).
 
 ## Working here
 
